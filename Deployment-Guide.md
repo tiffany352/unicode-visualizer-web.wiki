@@ -82,7 +82,8 @@ location / {
 }
 
 location /_app/immutable {
-  # All files under this subdir are content hash addressed, so they are completely immutable.
+  # All files under this subdir are content hash addressed, so they are completely immutable. No need to try the proxy for this subdir either.
+  root /srv/unicode/build/client;
   add_header Cache-Control 'max-age=31536000, immutable';
 }
 
