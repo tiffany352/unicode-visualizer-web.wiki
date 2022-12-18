@@ -5,20 +5,23 @@
 Create a production build and place it in `build/`.
 
 ```sh
-npm run build build
+npm run build
 ```
 
 Create a directory called `deps` and copy `package.json` and `package-lock.json` into it.
 
 ```sh
-cd deps && npm install --production
+mkdir deps
+cd deps
+cp ../package* .
+npm install --omit=dev
 ```
 
-Copy `build/`, `deps/node_modules/`, `static/` and `data/` to your
+Copy `build/`, `deps/node_modules/`, `data/`, and `package.json` to your
 webserver.
 
 ```sh
-scp -r build deps/node_modules static data your_server:/srv/unicode
+scp -r build deps/node_modules data package.json your_server:/srv/unicode
 ```
 
 ### Configuring + Running
@@ -28,6 +31,7 @@ The server can be started using `node build/`. It's configured by passing enviro
 ```ini
 PORT=3000 # The port to run on
 NODE_ENV=production # You want this to be production
+ORIGIN=https://your-instance.xyz # If you have it behind a reverse proxy, this is necessary to get the correct host name
 ```
 
 #### systemd
@@ -47,6 +51,7 @@ User=unicode # The user you want to run as.
 Group=unicode
 Environment=PORT=3000 # You'll probably want to pick a new one.
 Environment=NODE_ENV=production
+Environment=ORIGIN=https://your-instance.xyz # Change to your domain name.
 ExecStart=/usr/bin/node /srv/unicode/build # Location of the files.
 WorkingDirectory=/srv/unicode/
 Restart=on-failure
@@ -69,20 +74,15 @@ You'll want to serve this behind a web server for a couple of reasons:
 
 ```nginx
 location / {
-  root /srv/unicode/static;
+  root /srv/unicode/build/client;
   # Tries each location in order.
   # 1. $uri means it tries to find a file named $uri in the root (above).
   # 2. @proxy then falls back to the Node server.
   try_files $uri @proxy;
 }
 
-location /client {
-  # $uri is the full path, including the /client prefix.
-  #
-  # So if you fetch `/client/index.js` the final path is
-  # "/srv/unicode/build" + "/client/index.js".
-  root /srv/unicode/build;
-  # Serve files as immutable since they're all content-hashed.
+location /_app/immutable {
+  # All files under this subdir are content hash addressed, so they are completely immutable.
   add_header Cache-Control 'max-age=31536000, immutable';
 }
 
