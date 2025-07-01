@@ -21,7 +21,7 @@ Copy `build/`, `deps/node_modules/`, `data/`, and `package.json` to your
 webserver.
 
 ```sh
-scp -r build deps/node_modules data package.json your_server:/srv/unicode
+rsync -rav build deps/node_modules data package.json package-lock.json your_server:/srv/unicode.link
 ```
 
 ### Configuring + Running
